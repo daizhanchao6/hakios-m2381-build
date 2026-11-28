@@ -1,0 +1,22 @@
+##
+#  Configuration map for Meizu 20 (m2381). Derived from nuwaPkg (SM8550).
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = ConfigurationMapLib
+  MODULE_UNI_FILE                = ConfigurationMapLib.uni
+  FILE_GUID                      = 6D81B4F2-2A95-4C37-8E0B-91F3A7D526C4
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = ConfigurationMapLib
+
+[Sources]
+  ConfigurationMapLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+
+[LibraryClasses]
+  BaseLib
