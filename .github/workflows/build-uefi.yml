@@ -32,7 +32,10 @@ jobs:
       - name: Apply HakiOS boot shim / boot manager patch
         working-directory: Mu-Silicium
         run: |
-          git apply --whitespace=nowarn ../uefi_mu-silicium.patch
+          # The patch file uses CRLF (and some doubled CR) while Mu-Silicium
+          # sources use LF; git apply is line-ending sensitive. Normalize first.
+          tr -d '\r' < ../uefi_mu-silicium.patch > /tmp/hakios-uefi.patch
+          git apply --whitespace=nowarn /tmp/hakios-uefi.patch
 
       - name: Install m2381Pkg and reuse nuwa (SM8550) binaries
         run: |
