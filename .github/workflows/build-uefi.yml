@@ -1,0 +1,80 @@
+name: Build Mu-Silicium UEFI for Meizu 20
+
+on:
+  workflow_dispatch:
+
+jobs:
+  uefi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git curl python3 python3-venv \
+            clang lld nasm gcc-aarch64-linux-gnu uuid-dev qemu-utils
+
+      - name: Clone Mu-Silicium with submodules
+        run: |
+          git clone --depth 1 https://github.com/Project-Silicium/Mu-Silicium.git Mu-Silicium
+          cd Mu-Silicium
+          git submodule update --init --recursive --depth 1
+
+      - name: Apply HakiOS boot shim / boot manager patch
+        working-directory: Mu-Silicium
+        run: |
+          git apply --whitespace=nowarn ../uefi_mu-silicium.patch
+
+      - name: Install m2381Pkg and reuse nuwa (SM8550) binaries
+        run: |
+          cd Mu-Silicium
+          mkdir -p Platforms/Meizu
+          cp -r ../uefi_m2381Pkg Platforms/Meizu/m2381Pkg
+          # Reuse the SM8550 sibling's UEFI drivers (same SoC family).
+          if [ -d Binaries/nuwa ]; then
+            mkdir -p Binaries/m2381
+            cp -r Binaries/nuwa/. Binaries/m2381/
+          fi
+          if [ -d Silicium-ACPI/Platforms/Xiaomi ]; then
+            mkdir -p Silicium-ACPI/Platforms/Meizu
+            cp -r Silicium-ACPI/Platforms/Xiaomi/nuwaPkg Silicium-ACPI/Platforms/Meizu/m2381Pkg 2>/dev/null || true
+          fi
+          # Config + DTB + XnuLoader new files
+          cp -r ../uefi_files/. ./
+
+      - name: Set up Python environment
+        working-directory: Mu-Silicium
+        run: |
+          python3 -m venv venv
+          source venv/bin/activate
+          pip install -r pip-requirements.txt
+
+      - name: Build UEFI FD
+        working-directory: Mu-Silicium
+        continue-on-error: true
+        run: |
+          source venv/bin/activate
+          python3 build_uefi.py -d m2381 -r RELEASE 2>&1 | tee build-uefi.log
+          echo "--- artifacts ---"
+          find Build -name 'SILICIUM_UEFI.fd' -o -name 'BootShim.bin' 2>/dev/null
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uefi-build-log
+          path: Mu-Silicium/build-uefi.log
+          if-no-files-found: ignore
+
+      - name: Upload UEFI firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: hakios-uefi-m2381
+          path: |
+            Mu-Silicium/Build/m2381Pkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd
+            Mu-Silicium/Build/m2381/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd
+            Mu-Silicium/BootShim/BootShim.bin
+          if-no-files-found: ignore
