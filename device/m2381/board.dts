@@ -1,0 +1,90 @@
+/dts-v1/;
+
+// Meizu 20. Started by tools/boards.py new from phone.dts.
+// Every value here is to be checked against the device before it is relied on (Documentation/porting.md).
+/ {
+	name = "m2381";                         // what the loader puts in /chosen/darwin-board
+	description = "Meizu 20";
+	soc = "sm8550";
+
+	// Nothing yet: a feature is listed once its driver has been seen to work on this board
+	// (Documentation/porting.md goes through them in the order to try).
+	features = <>;
+
+	// The panel: qcom,mdss_dsi_meizu_amoled_boe_cmd ("meizu amoled cmd mode dsi boe panel with DSC")
+	backlight {
+		type = "dcs";
+		panel-mode = "command";
+		min = <15>;
+		max = <4095>;
+		bytes = <2>;
+		byte-order = "lsb-first";
+	};
+
+	// The keys on the PMICs, for the feature "buttons-pmic": SPMI slave << 8 | the high byte of the
+	// peripheral's registers.
+	buttons {
+		pon = <0x013>;
+		pon-name = "the PMK8550's power-on block";
+		volume-up = <0x18d>;
+		volume-up-name = "GPIO6 of the PM8550";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers.
+	rtc {
+		peripheral = <0x061>;
+		name = "the PMK8550's RTC";
+	};
+
+	// The flashlight's part on the PMIC, for the feature "torch-pm8350c": the flash LED module and that
+	// PMIC's temperature alarm, each as SPMI slave << 8 | the high byte of its registers.
+	torch {
+		flash = <0x1ee>;
+		alarm = <0x10a>;
+	};
+
+	// Adreno 740 data, ready for a future A7xx driver. gpu-a660 is deliberately NOT enabled:
+	// it is for the A660 family, not A740. Values marked "template" must be verified in Linux's
+	// adreno-gpulist.h / gcc-kalama.c and against the phone's firmware.
+	gpu {
+		model = "Adreno 740";
+		chip-id = <0x43050a01>;        // qcom,chipid from kgsl-3d0
+		firmware = "fw-m2381";         // put a740_zap.* and gmu_gen70200.bin here (not yet copied)
+		gmem-kb = <1536>;              // template value, verify in adreno-gpulist.h
+		primitive-fifo = <0x00300000>; // template value
+		hang-cycles = <0x0003ffff>;    // template value
+		speed-fuse = <0x1e1>;          // template value, verify from qfprom
+		gaming-fuse = <0x1ed>;         // template value, verify from qfprom
+		highest-bank-bit = <14>;       // template value
+		gcc-debug-gpucc = <0x13c>;     // template value, verify in debugcc
+		// qcom,gpu-pwrlevels-0 from the device tree, slowest first; default to the slowest.
+		speeds-khz = <124800 220000 295000 348000 401000>;
+		speed-levels = <52 52 56 60 64>;
+		default-speed = <1>;
+	};
+
+	// Touch data for the Goodix controller on I2C at 0x5d. Clock offsets were computed from
+	// kalama's gcc driver with tools/qupclocks.py 1 4 (GCC_QUPV3_WRAP1_S4_CLK and the two
+	// WRAP_1_*_AHB_CLKs). The feature is deliberately NOT listed: HakiOS's touch-goodix driver
+	// supports GT9916/FT3680 on SPI, not this brl-d on I2C. The touch { } schema also expects
+	// four SPI bus pins and two vendor straps, while this phone uses two I2C pins and no straps.
+	// touch {
+		// serial-engine = <0x00ac0000>;
+		// clocks = <0x2327c 0x23280 0x184e4>;
+		// vote-register = <0x52008>;
+		// votes = <18 19 20 21 26>;
+		// bus-pins = <44 45>;  // only two real I2C pins in the live tree
+		// interrupt = <25>;
+		// reset = <24>;
+		// io-supply = "pm_humu_l12";
+		// analog-supply = "pm_humu_l9";
+		// analog-enable = <0>;  // avdd is an RPMh regulator, not a GPIO
+		// coordinates = <1080 2400>;
+	// };
+
+	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	mic {
+		codec-reset = <108>;
+	};
+};
