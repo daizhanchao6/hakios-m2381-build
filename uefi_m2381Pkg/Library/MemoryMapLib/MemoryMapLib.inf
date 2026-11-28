@@ -1,0 +1,22 @@
+##
+#  Memory map for Meizu 20 (m2381). Derived from nuwaPkg (SM8550).
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = MemoryMapLib
+  MODULE_UNI_FILE                = MemoryMapLib.uni
+  FILE_GUID                      = 3F2A9C74-8B1E-4D63-A0F5-7C92E6D418B0
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = MemoryMapLib
+
+[Sources]
+  MemoryMapLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+
+[LibraryClasses]
+  BaseLib
