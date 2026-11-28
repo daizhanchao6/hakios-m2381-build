@@ -1,0 +1,85 @@
+name: Build HakiOS loader for Meizu 20
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential git curl clang lld python3 perl xz-utils \
+            flex bison m4 autoconf automake gawk shellcheck \
+            gcc-aarch64-linux-gnu qemu-user zlib1g-dev libssl-dev
+          python3 --version
+
+      - name: Clone HakiOS sources
+        run: |
+          git clone --depth 1 --branch common https://github.com/oosexgang/hakios-xnu-kernel.git hakios
+
+      - name: Install Meizu 20 device package
+        run: |
+          mkdir -p hakios/arch/arm64/boot/dts/m2381
+          cp device/m2381/board.dts hakios/arch/arm64/boot/dts/m2381/board.dts
+          cp device/m2381/soc.dtsi hakios/arch/arm64/boot/dts/m2381/soc.dtsi
+
+      - name: Validate board files
+        working-directory: hakios
+        run: |
+          python3 tools/boards.py check
+          python3 tools/boards.py status m2381
+
+      - name: Run project checks
+        working-directory: hakios
+        continue-on-error: true
+        run: make check
+
+      - name: Build loader
+        working-directory: hakios
+        run: |
+          arch/arm64/boot/build.sh
+          ls -l arch/arm64/boot/loader.efi
+
+      - name: Upload loader
+        uses: actions/upload-artifact@v4
+        with:
+          name: hakios-loader-m2381
+          path: hakios/arch/arm64/boot/loader.efi
+          if-no-files-found: error
+
+      - name: Install newer LLVM for kernel
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y clang-20 lld-20 llvm-20
+
+      - name: Fetch iPhoneOS 16.5 SDK headers
+        continue-on-error: true
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git sdks
+          git -C sdks sparse-checkout set iPhoneOS16.5.sdk
+          ls -d sdks/iPhoneOS16.5.sdk
+
+      - name: Build kernel (LLVM Mach-O version)
+        working-directory: hakios
+        continue-on-error: true
+        env:
+          DARWIN_SDK: ${{ github.workspace }}/sdks/iPhoneOS16.5.sdk
+          XNU_CLANG_DIR: /usr/lib/llvm-20/bin
+        run: |
+          BUILD_CONFIG=build.config.arm64.llvm kernel/build.sh
+          ls -l BUILD/obj/mach.development.bcm2837 || true
+
+      - name: Upload kernel if built
+        uses: actions/upload-artifact@v4
+        with:
+          name: hakios-kernel-m2381
+          path: hakios/BUILD/obj/mach.development.bcm2837
+          if-no-files-found: ignore
