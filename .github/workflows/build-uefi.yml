@@ -75,6 +75,14 @@ jobs:
         working-directory: Mu-Silicium
         continue-on-error: true
         run: |
+          # EDK2's nasm dependency comes through NuGet and needs Mono; use the
+          # system nasm instead (workaround from HakiOS's own UEFI README).
+          D=Mu_Basecore/BaseTools/Bin/mu_nasm_extdep
+          mkdir -p "$D/Linux-x86-64"
+          echo 'version: 20016.1.1' > "$D/extdep_state.yaml"
+          ln -sf /usr/bin/nasm "$D/Linux-x86-64/mu_nasm"
+          ln -sf /usr/bin/nasm "$D/Linux-x86-64/nasm"
+          ln -sf /usr/bin/ndisasm "$D/Linux-x86-64/ndisasm"
           source venv/bin/activate
           python3 build_uefi.py -d m2381 -r RELEASE 2>&1 | tee build-uefi.log
           echo "--- artifacts ---"
