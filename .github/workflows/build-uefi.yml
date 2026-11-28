@@ -19,9 +19,11 @@ jobs:
 
       - name: Clone Mu-Silicium with submodules
         run: |
-          git clone --depth 1 https://github.com/Project-Silicium/Mu-Silicium.git Mu-Silicium
+          BASE=$(cat ../uefi_BASE.txt | tr -d '\r\n')
+          git clone https://github.com/Project-Silicium/Mu-Silicium.git Mu-Silicium
           cd Mu-Silicium
-          git submodule update --init --recursive --depth 1
+          git checkout -q "$BASE"
+          git submodule update --init --recursive
 
       - name: Apply HakiOS boot shim / boot manager patch
         working-directory: Mu-Silicium
