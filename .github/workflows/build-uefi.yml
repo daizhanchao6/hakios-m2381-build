@@ -29,13 +29,19 @@ jobs:
             Binaries Common/Mu Common/Mu_OEM_Sample Mu_Basecore Silicium-ACPI \
             Silicon/Silicium/OpensslPkg/Library/OpensslLib/openssl
 
-      - name: Apply HakiOS boot shim / boot manager patch
+      - name: Apply HakiOS boot shim patch and BootManager files
         working-directory: Mu-Silicium
         run: |
-          # The patch file uses CRLF (and some doubled CR) while Mu-Silicium
-          # sources use LF; git apply is line-ending sensitive. Normalize first.
+          # Apply only the BootShim.S hunk (context matches). The BootManager
+          # hunks are full-file replacements that fail context matching against
+          # this Mu-Silicium tree, so overwrite those two files directly with
+          # the complete post-patch versions extracted from the same patch.
           tr -d '\r' < ../uefi_mu-silicium.patch > /tmp/hakios-uefi.patch
-          git apply --whitespace=nowarn /tmp/hakios-uefi.patch
+          awk '/^diff --git a\/BootShim/{p=1} /^diff --git/{if(p && $0 !~ /BootShim/) exit} p' /tmp/hakios-uefi.patch > /tmp/bootshim.patch
+          git apply --whitespace=nowarn /tmp/bootshim.patch
+          BM=Silicon/Silicium/SiliciumPkg/Library/BootManagerLib
+          cp ../uefi_override_Silicon_Silicium_SiliciumPkg_Library_BootManagerLib_BootManager.c "$BM/BootManager.c"
+          cp ../uefi_override_Silicon_Silicium_SiliciumPkg_Library_BootManagerLib_BootManagerLib.inf "$BM/BootManagerLib.inf"
 
       - name: Install m2381Pkg and reuse nuwa (SM8550) binaries
         run: |
