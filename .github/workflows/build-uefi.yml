@@ -15,7 +15,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential git curl python3 python3-venv \
-            clang lld nasm gcc-aarch64-linux-gnu uuid-dev qemu-utils
+            clang lld llvm nasm gcc-aarch64-linux-gnu binutils uuid-dev qemu-utils
+          # llvm-objcopy may only exist under a versioned name; provide the plain one.
+          LLVMDIR=$(llvm-config --bindir 2>/dev/null || echo /usr/lib/llvm-20/bin)
+          [ -x "$LLVMDIR/llvm-objcopy" ] && sudo ln -sf "$LLVMDIR/llvm-objcopy" /usr/local/bin/llvm-objcopy || true
+          llvm-objcopy --version | head -1
 
       - name: Clone Mu-Silicium with submodules
         run: |
