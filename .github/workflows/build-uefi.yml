@@ -19,11 +19,15 @@ jobs:
 
       - name: Clone Mu-Silicium with submodules
         run: |
-          BASE=$(cat ../uefi_BASE.txt | tr -d '\r\n')
+          BASE=$(cat uefi_BASE.txt | tr -d '\r\n')
+          echo "Using Mu-Silicium base commit: $BASE"
           git clone https://github.com/Project-Silicium/Mu-Silicium.git Mu-Silicium
           cd Mu-Silicium
           git checkout -q "$BASE"
-          git submodule update --init --recursive
+          # Only the submodules needed to build a platform; skip openssl's huge test trees.
+          git submodule update --init --recursive --depth 1 \
+            Binaries Common/Mu Common/Mu_OEM_Sample Mu_Basecore Silicium-ACPI \
+            Silicon/Silicium/OpensslPkg/Library/OpensslLib/openssl
 
       - name: Apply HakiOS boot shim / boot manager patch
         working-directory: Mu-Silicium
